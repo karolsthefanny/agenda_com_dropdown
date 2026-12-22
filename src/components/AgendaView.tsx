@@ -3,6 +3,10 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { ActionType, Appointment, AppointmentStatus } from "@/types/appointment";
+import {
+  CancelAppointmentModal,
+  RescheduleAppointmentModal,
+} from "@/components/AppointmentModals";
 import { AppointmentRow, STATUS_META } from "@/components/AppointmentRow";
 import { FilterSelect } from "@/components/FilterSelect";
 import { Sidebar } from "@/components/Sidebar";
@@ -10,6 +14,7 @@ import { createMockAppointments, PROFESSIONALS } from "@/data/mock-appointments"
 import {
   addDays,
   formatDayHeading,
+  formatShortDate,
   formatTime,
   formatWeekRange,
   getStartOfWeek,
@@ -39,13 +44,12 @@ const STATUS_FILTER_OPTIONS = [
 ];
 
 const NEXT_STATUS_BY_ACTION: Record<
-  Exclude<ActionType, "remarcar">,
+  Exclude<ActionType, "remarcar" | "cancelar">,
   AppointmentStatus
 > = {
   confirmar: "confirmada",
   realizada: "realizada",
   nao_compareceu: "nao_compareceu",
-  cancelar: "cancelada",
 };
 
 function formatAppointmentCount(count: number) {
@@ -60,6 +64,9 @@ export function AgendaView() {
     createMockAppointments(today)
   );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [pendingCancel, setPendingCancel] = useState<Appointment | null>(null);
+  const [pendingReschedule, setPendingReschedule] =
+    useState<Appointment | null>(null);
   const [weekStart, setWeekStart] = useState(() => getStartOfWeek(today));
   const [selectedDayKey, setSelectedDayKey] = useState(todayKey);
 
@@ -149,28 +156,13 @@ export function AgendaView() {
     const target = appointments.find((a) => a.id === appointmentId);
     if (!target) return;
 
-    if (action === "remarcar") {
-      // Simula remarcação em +1h porque não há seletor de horário nesta tela.
-      const nextDate = new Date(target.scheduledAt);
-      nextDate.setHours(nextDate.getHours() + 1);
+    if (action === "cancelar") {
+      setPendingCancel(target);
+      return;
+    }
 
-      setAppointments((prev) =>
-        prev.map((apt) =>
-          apt.id === appointmentId
-            ? {
-                ...apt,
-                scheduledAt: nextDate.toISOString(),
-                status:
-                  apt.status === "nao_compareceu" ? "aguardando" : apt.status,
-              }
-            : apt
-        )
-      );
-      showToast(
-        `Consulta de ${target.patientName} remarcada para ${formatTime(
-          nextDate.toISOString()
-        )}.`
-      );
+    if (action === "remarcar") {
+      setPendingReschedule(target);
       return;
     }
 
@@ -184,6 +176,44 @@ export function AgendaView() {
     showToast(
       `${target.patientName}: status alterado para "${STATUS_META[nextStatus].label}".`
     );
+  }
+
+  function handleConfirmCancel() {
+    if (!pendingCancel) return;
+
+    setAppointments((prev) =>
+      prev.map((apt) =>
+        apt.id === pendingCancel.id ? { ...apt, status: "cancelada" } : apt
+      )
+    );
+    showToast(
+      `${pendingCancel.patientName}: status alterado para "${STATUS_META.cancelada.label}".`
+    );
+    setPendingCancel(null);
+  }
+
+  function handleSaveReschedule(nextDate: Date) {
+    if (!pendingReschedule) return;
+
+    const nextIso = nextDate.toISOString();
+    setAppointments((prev) =>
+      prev.map((apt) =>
+        apt.id === pendingReschedule.id
+          ? {
+              ...apt,
+              scheduledAt: nextIso,
+              status:
+                apt.status === "nao_compareceu" ? "aguardando" : apt.status,
+            }
+          : apt
+      )
+    );
+    showToast(
+      `Consulta de ${pendingReschedule.patientName} remarcada para ${formatShortDate(
+        nextDate
+      )} às ${formatTime(nextIso)}.`
+    );
+    setPendingReschedule(null);
   }
 
   return (
@@ -364,6 +394,23 @@ export function AgendaView() {
           )}
         </section>
       </main>
+
+      {pendingCancel && (
+        <CancelAppointmentModal
+          appointment={pendingCancel}
+          onClose={() => setPendingCancel(null)}
+          onConfirm={handleConfirmCancel}
+        />
+      )}
+
+      {pendingReschedule && (
+        <RescheduleAppointmentModal
+          key={pendingReschedule.id}
+          appointment={pendingReschedule}
+          onClose={() => setPendingReschedule(null)}
+          onSave={handleSaveReschedule}
+        />
+      )}
 
       {toastMessage && (
         <div

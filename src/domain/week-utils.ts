@@ -68,6 +68,46 @@ export function formatTime(isoString: string): string {
   });
 }
 
+export function formatShortDate(date: Date): string {
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  return `${day}/${month}`;
+}
+
+export function toTimeValue(date: Date): string {
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${hours}:${minutes}`;
+}
+
+export function combineDateAndTime(
+  dateKey: string,
+  timeValue: string
+): Date | null {
+  if (!dateKey || !timeValue) return null;
+
+  const dateParts = dateKey.split("-").map(Number);
+  const timeParts = timeValue.split(":").map(Number);
+  if (dateParts.length !== 3 || timeParts.length < 2) return null;
+
+  const [year, month, day] = dateParts;
+  const [hours, minutes] = timeParts;
+  if ([year, month, day, hours, minutes].some((n) => !Number.isFinite(n))) {
+    return null;
+  }
+
+  const parsed = new Date(year, month - 1, day, hours, minutes, 0, 0);
+  if (
+    parsed.getFullYear() !== year ||
+    parsed.getMonth() !== month - 1 ||
+    parsed.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return parsed;
+}
+
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
