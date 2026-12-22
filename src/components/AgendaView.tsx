@@ -61,6 +61,13 @@ function formatAppointmentCount(count: number) {
   return `${count} ${count === 1 ? "consulta" : "consultas"}`;
 }
 
+function normalizeText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
 export function AgendaView() {
   const router = useRouter();
   const pathname = usePathname();
@@ -154,7 +161,7 @@ export function AgendaView() {
     countByDay[key] = (countByDay[key] ?? 0) + 1;
   }
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const normalizedQuery = normalizeText(searchQuery.trim());
   const filteredAppointments = appointments
     .filter((apt) => toDateKey(new Date(apt.scheduledAt)) === selectedDayKey)
     .filter(
@@ -165,7 +172,7 @@ export function AgendaView() {
     .filter(
       (apt) =>
         !normalizedQuery ||
-        apt.patientName.toLowerCase().includes(normalizedQuery)
+        normalizeText(apt.patientName).includes(normalizedQuery)
     )
     .sort(
       (a, b) =>
