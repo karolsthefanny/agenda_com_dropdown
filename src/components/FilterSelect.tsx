@@ -3,24 +3,20 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 
-export interface FilterOption {
+interface FilterOption {
   value: string;
   label: string;
 }
 
 interface FilterSelectProps {
   label: string;
-  /** Prefixo exibido no botão (ex: "Status") */
   prefix: string;
   value: string;
   options: FilterOption[];
   onChange: (value: string) => void;
 }
 
-/**
- * Select customizado (padrão listbox da WAI-ARIA) para substituir o <select>
- * nativo, que não permite estilizar a lista de opções.
- */
+// Substitui o <select> nativo porque a lista aberta não aceita estilização.
 export function FilterSelect({
   label,
   prefix,
@@ -41,7 +37,6 @@ export function FilterSelect({
   );
   const selected = options[selectedIndex];
 
-  // Fecha ao clicar fora
   useEffect(() => {
     if (!open) return;
     function handlePointerDown(e: PointerEvent) {
@@ -51,7 +46,6 @@ export function FilterSelect({
     return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [open]);
 
-  // Foca a lista ao abrir
   useEffect(() => {
     if (open) listRef.current?.focus();
   }, [open]);
@@ -130,7 +124,7 @@ export function FilterSelect({
           <span
             className={isFiltered ? "font-medium text-zinc-900" : "text-zinc-700"}
           >
-            {selectedIndex === 0 ? "Todos" : selected?.label}
+            {selected?.label}
           </span>
         </span>
         <ChevronDown

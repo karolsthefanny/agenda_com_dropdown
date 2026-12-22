@@ -11,9 +11,10 @@ interface ActionMenuProps {
   onSelect: (action: ActionType) => void;
 }
 
-interface MenuPosition {
-  top: number;
-  left: number;
+function getEnabledIndices(actions: MenuActionState[]) {
+  return actions
+    .map((action, index) => (action.enabled ? index : -1))
+    .filter((index) => index !== -1);
 }
 
 export function ActionMenu({
@@ -22,7 +23,7 @@ export function ActionMenu({
   onSelect,
 }: ActionMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [position, setPosition] = useState<MenuPosition>({ top: 0, left: 0 });
+  const [position, setPosition] = useState({ top: 0, left: 0 });
   const [focusRequest, setFocusRequest] = useState<"first" | "last" | null>(
     null
   );
@@ -34,11 +35,7 @@ export function ActionMenu({
   const triggerId = useId();
   const menuId = useId();
 
-  const enabledIndices = actions
-    .map((action, index) => (action.enabled ? index : -1))
-    .filter((index) => index !== -1);
-
-  function openMenu(focusTarget: "first" | "last" | null = "first") {
+  function openMenu(focusTarget: "first" | "last") {
     setIsOpen(true);
     setFocusRequest(focusTarget);
   }
@@ -53,7 +50,6 @@ export function ActionMenu({
     }
   }
 
-  // Calcula posição (abre para cima se não couber embaixo) e posiciona foco inicial
   useLayoutEffect(() => {
     if (!isOpen || !triggerRef.current || !menuRef.current) return;
 
@@ -82,6 +78,7 @@ export function ActionMenu({
     );
 
     if (focusRequest) {
+      const enabledIndices = getEnabledIndices(actions);
       if (enabledIndices.length > 0) {
         const targetIdx =
           focusRequest === "last"
@@ -89,16 +86,13 @@ export function ActionMenu({
             : enabledIndices[0];
         itemRefs.current[targetIdx]?.focus();
       } else {
-        // Quando todas as ações estão desabilitadas (ex: Cancelada/Realizada),
-        // foca o container do menu para que Esc continue funcionando
+        // Sem itens habilitados (ex.: Cancelada/Realizada), foca o menu para manter o Esc funcionando.
         menuRef.current.focus();
       }
       setFocusRequest(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, focusRequest]);
+  }, [isOpen, focusRequest, actions]);
 
-  // Fecha ao clicar fora ou ao rolar/redimensionar a janela
   useEffect(() => {
     if (!isOpen) return;
 
@@ -166,6 +160,7 @@ export function ActionMenu({
       return;
     }
 
+    const enabledIndices = getEnabledIndices(actions);
     if (enabledIndices.length === 0) return;
 
     const currentIndex = itemRefs.current.findIndex(

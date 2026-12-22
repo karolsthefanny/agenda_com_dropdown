@@ -1,10 +1,7 @@
 import { Appointment, MenuActionState } from "@/types/appointment";
 
 /**
- * Calcula quais ações do menu (⋯) estão habilitadas para uma consulta
- * com base no status atual e se o horário já passou.
- *
- * Caso de borda: se scheduledAt === now, consideramos que o horário já passou.
+ * Caso de borda: quando scheduledAt === now, consideramos que o horário já passou.
  */
 export function getMenuActions(
   appointment: Pick<Appointment, "status" | "scheduledAt">,

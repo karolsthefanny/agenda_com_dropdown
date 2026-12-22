@@ -8,7 +8,7 @@ export const PROFESSIONALS: Professional[] = [
 ];
 
 interface SeedItem {
-  dayOffset: number; // relativo à segunda-feira da semana atual (0 = seg ... 6 = dom)
+  dayOffset: number; // 0 = segunda-feira da semana atual
   hour: number;
   minute: number;
   patientName: string;
@@ -18,7 +18,7 @@ interface SeedItem {
 }
 
 const SEED_DATA: SeedItem[] = [
-  // Semana passada (6 consultas)
+  // Semana passada
   { dayOffset: -5, hour: 9, minute: 0, patientName: "Helena Vasconcelos", appointmentType: "Retorno", professionalId: "prof-1", status: "realizada" },
   { dayOffset: -5, hour: 11, minute: 30, patientName: "Diego Santana", appointmentType: "Primeira consulta", professionalId: "prof-2", status: "nao_compareceu" },
   { dayOffset: -4, hour: 14, minute: 0, patientName: "Renata Peixoto", appointmentType: "Retorno", professionalId: "prof-3", status: "realizada" },
@@ -26,14 +26,14 @@ const SEED_DATA: SeedItem[] = [
   { dayOffset: -2, hour: 15, minute: 0, patientName: "Patrícia Lemos", appointmentType: "Retorno", professionalId: "prof-2", status: "realizada" },
   { dayOffset: -2, hour: 16, minute: 30, patientName: "Eduardo Farias", appointmentType: "Retorno", professionalId: "prof-3", status: "realizada" },
 
-  // Segunda (5 consultas)
+  // Segunda
   { dayOffset: 0, hour: 8, minute: 30, patientName: "Beatriz Almeida", appointmentType: "Retorno", professionalId: "prof-1", status: "realizada" },
   { dayOffset: 0, hour: 9, minute: 15, patientName: "Lucas Ferreira", appointmentType: "Primeira consulta", professionalId: "prof-2", status: "nao_compareceu" },
   { dayOffset: 0, hour: 10, minute: 30, patientName: "Mariana Oliveira", appointmentType: "Retorno", professionalId: "prof-1", status: "confirmada" },
   { dayOffset: 0, hour: 14, minute: 0, patientName: "João Pedro Santos", appointmentType: "Primeira consulta", professionalId: "prof-2", status: "aguardando" },
   { dayOffset: 0, hour: 16, minute: 0, patientName: "Camila Rodrigues", appointmentType: "Retorno", professionalId: "prof-3", status: "cancelada" },
 
-  // Terça (6 consultas — cobre horários cedo e tarde)
+  // Terça
   { dayOffset: 1, hour: 8, minute: 0, patientName: "Carla M. Souza", appointmentType: "Retorno", professionalId: "prof-2", status: "confirmada" },
   { dayOffset: 1, hour: 9, minute: 30, patientName: "Gabriel Nogueira", appointmentType: "Primeira consulta", professionalId: "prof-1", status: "aguardando" },
   { dayOffset: 1, hour: 11, minute: 0, patientName: "Fernanda Cavalcanti", appointmentType: "Retorno", professionalId: "prof-3", status: "realizada" },
@@ -41,30 +41,30 @@ const SEED_DATA: SeedItem[] = [
   { dayOffset: 1, hour: 16, minute: 15, patientName: "Juliana Barros", appointmentType: "Retorno", professionalId: "prof-2", status: "confirmada" },
   { dayOffset: 1, hour: 17, minute: 30, patientName: "Rodrigo Azevedo", appointmentType: "Primeira consulta", professionalId: "prof-3", status: "cancelada" },
 
-  // Quarta (4 consultas)
+  // Quarta
   { dayOffset: 2, hour: 9, minute: 0, patientName: "Aline Teixeira", appointmentType: "Retorno", professionalId: "prof-1", status: "confirmada" },
   { dayOffset: 2, hour: 10, minute: 45, patientName: "Bruno Cardoso", appointmentType: "Primeira consulta", professionalId: "prof-2", status: "aguardando" },
   { dayOffset: 2, hour: 14, minute: 0, patientName: "Isabela Duarte", appointmentType: "Retorno", professionalId: "prof-3", status: "aguardando" },
   { dayOffset: 2, hour: 15, minute: 30, patientName: "Vinícius Gomes", appointmentType: "Primeira consulta", professionalId: "prof-1", status: "confirmada" },
 
-  // Quinta (5 consultas)
+  // Quinta
   { dayOffset: 3, hour: 8, minute: 30, patientName: "Larissa Pacheco", appointmentType: "Retorno", professionalId: "prof-2", status: "confirmada" },
   { dayOffset: 3, hour: 10, minute: 0, patientName: "Caio Henrique", appointmentType: "Primeira consulta", professionalId: "prof-3", status: "aguardando" },
   { dayOffset: 3, hour: 13, minute: 30, patientName: "Sofia Rezende", appointmentType: "Retorno", professionalId: "prof-1", status: "aguardando" },
   { dayOffset: 3, hour: 15, minute: 0, patientName: "Gustavo Pires", appointmentType: "Primeira consulta", professionalId: "prof-2", status: "cancelada" },
   { dayOffset: 3, hour: 16, minute: 45, patientName: "Natália Corrêa", appointmentType: "Retorno", professionalId: "prof-3", status: "confirmada" },
 
-  // Sexta (4 consultas)
+  // Sexta
   { dayOffset: 4, hour: 9, minute: 0, patientName: "Amanda Silveira", appointmentType: "Primeira consulta", professionalId: "prof-1", status: "aguardando" },
   { dayOffset: 4, hour: 11, minute: 0, patientName: "Pedro Henrique Lima", appointmentType: "Retorno", professionalId: "prof-2", status: "confirmada" },
   { dayOffset: 4, hour: 14, minute: 30, patientName: "Letícia Moreira", appointmentType: "Retorno", professionalId: "prof-3", status: "aguardando" },
   { dayOffset: 4, hour: 16, minute: 0, patientName: "Rafael Siqueira", appointmentType: "Primeira consulta", professionalId: "prof-1", status: "confirmada" },
 
-  // Sábado (2 consultas)
+  // Sábado
   { dayOffset: 5, hour: 9, minute: 0, patientName: "Clara Mendonça", appointmentType: "Retorno", professionalId: "prof-3", status: "confirmada" },
   { dayOffset: 5, hour: 10, minute: 30, patientName: "André Batista", appointmentType: "Primeira consulta", professionalId: "prof-1", status: "aguardando" },
 
-  // Próxima semana (4 consultas)
+  // Próxima semana
   { dayOffset: 7, hour: 9, minute: 0, patientName: "Bianca Torres", appointmentType: "Primeira consulta", professionalId: "prof-2", status: "aguardando" },
   { dayOffset: 8, hour: 10, minute: 30, patientName: "Felipe Andrade", appointmentType: "Retorno", professionalId: "prof-1", status: "confirmada" },
   { dayOffset: 9, hour: 14, minute: 0, patientName: "Tatiana Campos", appointmentType: "Retorno", professionalId: "prof-3", status: "aguardando" },
@@ -79,6 +79,7 @@ export function createMockAppointments(referenceDate: Date = new Date()): Appoin
     const date = addDays(monday, item.dayOffset);
     date.setHours(item.hour, item.minute, 0, 0);
 
+    // Evita consultas futuras marcadas como já realizadas ou falta ao abrir em dias diferentes
     const isFuture = date.getTime() > nowTime;
     const status: AppointmentStatus =
       isFuture && (item.status === "realizada" || item.status === "nao_compareceu")

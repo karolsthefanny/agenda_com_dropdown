@@ -13,10 +13,10 @@ export function addDays(date: Date, days: number): Date {
   return result;
 }
 
-/** Retorna a segunda-feira da semana da data informada */
 export function getStartOfWeek(date: Date): Date {
   const result = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const day = result.getDay(); // 0 = dom, 1 = seg...
+  // Na JS Date, domingo é 0; mapeamos para o fim da semana (segunda = início).
+  const day = result.getDay();
   const diff = day === 0 ? -6 : 1 - day;
   result.setDate(result.getDate() + diff);
   return result;
