@@ -8,7 +8,11 @@ import {
   CancelAppointmentModal,
   RescheduleAppointmentModal,
 } from "@/components/AppointmentModals";
-import { AppointmentRow, STATUS_META } from "@/components/AppointmentRow";
+import {
+  APPOINTMENT_GRID_COLS,
+  AppointmentRow,
+  STATUS_META,
+} from "@/components/AppointmentRow";
 import { FilterSelect } from "@/components/FilterSelect";
 import { Sidebar } from "@/components/Sidebar";
 import { createMockAppointments, PROFESSIONALS } from "@/data/mock-appointments";
@@ -459,11 +463,20 @@ export function AgendaView() {
             </div>
           ) : (
             <div className="rounded-xl border border-zinc-200 bg-white divide-y divide-zinc-100">
+              <div
+                className={`hidden md:grid md:items-center md:gap-x-4 px-4 py-2.5 bg-[#FAFAFA] rounded-t-xl text-[11px] font-medium uppercase tracking-wider text-zinc-400 ${APPOINTMENT_GRID_COLS}`}
+              >
+                <span>Horário</span>
+                <span>Paciente</span>
+                <span>Profissional</span>
+                <span>Status</span>
+                <span className="sr-only">Ações</span>
+              </div>
               {filteredAppointments.map((apt) => (
                 <AppointmentRow
                   key={apt.id}
                   appointment={apt}
-                  professionalName={PROFESSIONALS_BY_ID[apt.professionalId]?.name}
+                  professional={PROFESSIONALS_BY_ID[apt.professionalId]}
                   referenceNow={today}
                   onAction={handleAppointmentAction}
                 />
