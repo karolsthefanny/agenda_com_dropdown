@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { ActionType, Appointment, AppointmentStatus } from "@/types/appointment";
 import {
@@ -20,6 +21,7 @@ import {
   getStartOfWeek,
   getWeekDays,
   getWeekdayShort,
+  parseDateKey,
   toDateKey,
 } from "@/domain/week-utils";
 
@@ -28,6 +30,9 @@ const MS_PER_WEEK = 7 * 24 * 60 * 60 * 1000;
 const PROFESSIONALS_BY_ID = Object.fromEntries(
   PROFESSIONALS.map((p) => [p.id, p])
 );
+
+const VALID_PROFESSIONAL_IDS = new Set(PROFESSIONALS.map((p) => p.id));
+const VALID_STATUSES = new Set<string>(Object.keys(STATUS_META));
 
 const PROFESSIONAL_FILTER_OPTIONS = [
   { value: "all", label: "Todos" },
@@ -57,6 +62,10 @@ function formatAppointmentCount(count: number) {
 }
 
 export function AgendaView() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const [today] = useState(() => new Date());
   const todayKey = toDateKey(today);
 
@@ -67,12 +76,75 @@ export function AgendaView() {
   const [pendingCancel, setPendingCancel] = useState<Appointment | null>(null);
   const [pendingReschedule, setPendingReschedule] =
     useState<Appointment | null>(null);
-  const [weekStart, setWeekStart] = useState(() => getStartOfWeek(today));
-  const [selectedDayKey, setSelectedDayKey] = useState(todayKey);
 
-  const [professionalFilter, setProfessionalFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedDayKey, setSelectedDayKey] = useState(() => {
+    const dayParam = searchParams.get("day");
+    return dayParam && parseDateKey(dayParam) ? dayParam : todayKey;
+  });
+  const [weekStart, setWeekStart] = useState(() => {
+    const dayParam = searchParams.get("day");
+    const parsed = dayParam ? parseDateKey(dayParam) : null;
+    return getStartOfWeek(parsed ?? today);
+  });
+
+  const [professionalFilter, setProfessionalFilter] = useState(() => {
+    const profParam = searchParams.get("prof");
+    return profParam && VALID_PROFESSIONAL_IDS.has(profParam)
+      ? profParam
+      : "all";
+  });
+  const [statusFilter, setStatusFilter] = useState(() => {
+    const statusParam = searchParams.get("status");
+    return statusParam && VALID_STATUSES.has(statusParam) ? statusParam : "all";
+  });
+  const [searchQuery, setSearchQuery] = useState(
+    () => searchParams.get("q") ?? ""
+  );
+
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams.toString());
+
+    if (selectedDayKey !== todayKey) {
+      params.set("day", selectedDayKey);
+    } else {
+      params.delete("day");
+    }
+
+    if (professionalFilter !== "all") {
+      params.set("prof", professionalFilter);
+    } else {
+      params.delete("prof");
+    }
+
+    if (statusFilter !== "all") {
+      params.set("status", statusFilter);
+    } else {
+      params.delete("status");
+    }
+
+    const trimmedQuery = searchQuery.trim();
+    if (trimmedQuery) {
+      params.set("q", trimmedQuery);
+    } else {
+      params.delete("q");
+    }
+
+    const nextQuery = params.toString();
+    if (nextQuery === searchParams.toString()) return;
+
+    router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, {
+      scroll: false,
+    });
+  }, [
+    selectedDayKey,
+    todayKey,
+    professionalFilter,
+    statusFilter,
+    searchQuery,
+    pathname,
+    router,
+    searchParams,
+  ]);
 
   const weekDays = getWeekDays(weekStart);
 
@@ -100,8 +172,7 @@ export function AgendaView() {
         new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()
     );
 
-  const [year, month, dayNum] = selectedDayKey.split("-").map(Number);
-  const selectedDate = new Date(year, month - 1, dayNum);
+  const selectedDate = parseDateKey(selectedDayKey) ?? today;
 
   const hasActiveFilters =
     professionalFilter !== "all" ||
