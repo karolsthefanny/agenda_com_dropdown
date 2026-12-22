@@ -8,11 +8,12 @@ import {
   ChevronRight,
   LayoutGrid,
   MessageSquare,
-  MoreHorizontal,
   Search,
   Users,
 } from "lucide-react";
-import { Appointment, AppointmentStatus } from "@/types/appointment";
+import { ActionType, Appointment, AppointmentStatus } from "@/types/appointment";
+import { getMenuActions } from "@/domain/menu-rules";
+import { ActionMenu } from "./ActionMenu";
 import { createMockAppointments, PROFESSIONALS } from "@/data/mock-appointments";
 import {
   addDays,
@@ -57,9 +58,10 @@ export function AgendaView() {
   const [today] = useState(() => new Date());
   const todayKey = toDateKey(today);
 
-  const [appointments] = useState<Appointment[]>(() =>
+  const [appointments, setAppointments] = useState<Appointment[]>(() =>
     createMockAppointments(today)
   );
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [weekStart, setWeekStart] = useState<Date>(() =>
     getStartOfWeek(today)
   );
@@ -123,6 +125,22 @@ export function AgendaView() {
     statusFilter !== "all" ||
     searchQuery.trim() !== "";
 
+  const isAtToday = selectedDayKey === todayKey;
+
+  const weekDiff = Math.round(
+    (weekStart.getTime() - getStartOfWeek(today).getTime()) /
+    (7 * 24 * 60 * 60 * 1000)
+  );
+
+  const weekBadge =
+    weekDiff === 0
+      ? "Esta semana"
+      : weekDiff === -1
+        ? "Semana passada"
+        : weekDiff === 1
+          ? "Próxima semana"
+          : null;
+
   function handlePrevWeek() {
     const prev = addDays(weekStart, -7);
     setWeekStart(prev);
@@ -144,6 +162,67 @@ export function AgendaView() {
     setProfessionalFilter("all");
     setStatusFilter("all");
     setSearchQuery("");
+  }
+
+  function showToast(message: string) {
+    setToastMessage(message);
+    setTimeout(() => {
+      setToastMessage((current) => (current === message ? null : current));
+    }, 3000);
+  }
+
+  function handleAppointmentAction(
+    appointmentId: string,
+    action: ActionType
+  ) {
+    const target = appointments.find((a) => a.id === appointmentId);
+    if (!target) return;
+
+    if (action === "remarcar") {
+      // Adianta 1 hora como ação imediata (no Bloco 4 podemos trocar por um modal!)
+      const nextDate = new Date(target.scheduledAt);
+      nextDate.setHours(nextDate.getHours() + 1);
+
+      setAppointments((prev) =>
+        prev.map((apt) =>
+          apt.id === appointmentId
+            ? {
+                ...apt,
+                scheduledAt: nextDate.toISOString(),
+                status:
+                  apt.status === "nao_compareceu" ? "aguardando" : apt.status,
+              }
+            : apt
+        )
+      );
+      showToast(
+        `Consulta de ${target.patientName} remarcada para ${formatTime(
+          nextDate.toISOString()
+        )}.`
+      );
+      return;
+    }
+
+    const nextStatusByAction: Record<
+      Exclude<ActionType, "remarcar">,
+      AppointmentStatus
+    > = {
+      confirmar: "confirmada",
+      realizada: "realizada",
+      nao_compareceu: "nao_compareceu",
+      cancelar: "cancelada",
+    };
+
+    const nextStatus = nextStatusByAction[action];
+
+    setAppointments((prev) =>
+      prev.map((apt) =>
+        apt.id === appointmentId ? { ...apt, status: nextStatus } : apt
+      )
+    );
+    showToast(
+      `${target.patientName}: status alterado para "${STATUS_META[nextStatus].label}".`
+    );
   }
 
   return (
@@ -227,8 +306,13 @@ export function AgendaView() {
             <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
               Agenda
             </h1>
-            <p className="text-sm text-zinc-500 mt-0.5">
-              {formatWeekRange(weekDays)}
+            <p className="text-sm text-zinc-500 mt-0.5 flex items-center gap-2">
+              <span>{formatWeekRange(weekDays)}</span>
+              {weekBadge && (
+                <span className="inline-flex items-center rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">
+                  {weekBadge}
+                </span>
+              )}
             </p>
           </div>
 
@@ -245,7 +329,8 @@ export function AgendaView() {
             <button
               type="button"
               onClick={handleToday}
-              className="mx-0.5 px-3 py-1 text-sm font-medium text-zinc-700 border border-orange-500 hover:text-zinc-900 hover:bg-orange-50 rounded-md transition-colors cursor-pointer"
+              disabled={isAtToday}
+              className="mx-0.5 px-3 py-1 text-sm font-medium rounded-md border transition-colors enabled:border-orange-500 enabled:text-orange-600 enabled:hover:bg-orange-500 enabled:hover:text-white enabled:cursor-pointer disabled:border-transparent disabled:text-zinc-400 disabled:cursor-default"
             >
               Hoje
             </button>
@@ -275,17 +360,15 @@ export function AgendaView() {
                   type="button"
                   onClick={() => setSelectedDayKey(key)}
                   aria-pressed={isSelected}
-                  className={`min-w-[84px] flex flex-col items-start rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer ${
-                    isSelected
-                      ? "bg-zinc-900 text-white border-zinc-900"
-                      : "bg-white text-zinc-900 border-zinc-200 hover:bg-zinc-50"
-                  }`}
+                  className={`min-w-[84px] flex flex-col items-start rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer ${isSelected
+                    ? "bg-zinc-900 text-white border-zinc-900"
+                    : "bg-white text-zinc-900 border-zinc-200 hover:bg-zinc-50"
+                    }`}
                 >
                   <div className="w-full flex items-center justify-between">
                     <span
-                      className={`text-xs font-medium ${
-                        isSelected ? "text-zinc-300" : "text-zinc-500"
-                      }`}
+                      className={`text-xs font-medium ${isSelected ? "text-zinc-300" : "text-zinc-500"
+                        }`}
                     >
                       {getWeekdayShort(day)} {day.getDate()}
                     </span>
@@ -297,15 +380,14 @@ export function AgendaView() {
                     )}
                   </div>
                   <span
-                    className={`text-xs mt-1.5 ${
-                      isSelected ? "text-zinc-300" : "text-zinc-500"
-                    }`}
+                    className={`text-xs mt-1.5 ${isSelected ? "text-zinc-300" : "text-zinc-500"
+                      }`}
                   >
                     {count === 0
                       ? "0 consultas"
                       : count === 1
-                      ? "1 consulta"
-                      : `${count} consultas`}
+                        ? "1 consulta"
+                        : `${count} consultas`}
                   </span>
                 </button>
               );
@@ -437,14 +519,13 @@ export function AgendaView() {
                         {statusInfo.label}
                       </span>
 
-                      {/* Botão provisório — no Bloco 3 vira o ActionMenu acessível */}
-                      <button
-                        type="button"
-                        aria-label={`Ações para ${apt.patientName}`}
-                        className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer"
-                      >
-                        <MoreHorizontal className="w-4 h-4" />
-                      </button>
+                      <ActionMenu
+                        patientName={apt.patientName}
+                        actions={getMenuActions(apt, today)}
+                        onSelect={(action) =>
+                          handleAppointmentAction(apt.id, action)
+                        }
+                      />
                     </div>
                   </div>
                 );
@@ -453,6 +534,16 @@ export function AgendaView() {
           )}
         </section>
       </main>
+
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 z-50 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm text-white shadow-lg"
+        >
+          {toastMessage}
+        </div>
+      )}
     </div>
   );
 }
